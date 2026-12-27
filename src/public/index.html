@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twiggy Genie</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #5b45c5;
+        }
+
+        #chat {
+            max-width: 600px;
+            margin: 25px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #ddd;
+        }
+
+        #messages {
+            min-height: 180px;
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        input {
+            padding: 12px;
+            width: 65%;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #5b45c5;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .message {
+            padding: 10px;
+            margin: 8px 0;
+            background: #f0edff;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Welcome to Twiggy Genie!</h1>
+    <p>Your AI assistant is getting ready.</p>
+
+    <button onclick="checkServer()">Check Server</button>
+    <p id="result"></p>
+
+    <div id="chat">
+        <h2>Chat with Twiggy Genie</h2>
+
+        <div id="messages"></div>
+
+        <input
+            type="text"
+            id="userInput"
+            placeholder="Type your message..."
+        >
+
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <script>
+        async function checkServer() {
+            try {
+                const response = await fetch(
+                    "http://localhost:5000/"
+                );
+
+                const data = await response.json();
+
+                document.getElementById("result").textContent =
+                    data.message;
+            } catch (error) {
+                document.getElementById("result").textContent =
+                    "Server connection failed!";
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const messages = document.getElementById("messages");
+
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            messages.innerHTML +=
+                `<div class="message"><b>You:</b> ${escapeHTML(message)}</div>`;
+
+            input.value = "";
+
+            try {
+                const response = await fetch(
+                    "http://localhost:5000/chat",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({ message })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Request failed");
+                }
+
+                messages.innerHTML +=
+                    `<div class="message"><b>Twiggy Genie:</b> ${escapeHTML(data.reply)}</div>`;
+
+            } catch (error) {
+                messages.innerHTML +=
+                    `<div class="message"><b>Error:</b> ${escapeHTML(error.message)}</div>`;
+            }
+        }
+
+        function escapeHTML(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+
+</body>
+</html>
